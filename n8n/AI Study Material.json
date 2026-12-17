@@ -1,0 +1,250 @@
+{
+  "name": "AI Study Material",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a459e2cc-58b4-4ed2-9f03-d2ec1c2d14c6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "command": "\"C:\\Users\\Anushri Gummanur\\OneDrive\\Desktop\\AgenticAI project\\venv\\Scripts\\python.exe\" \"C:\\Users\\Anushri Gummanur\\OneDrive\\Desktop\\AgenticAI project\\n8n_runner.py\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "aa095183-fb4a-46f6-aa35-4752dfce118d",
+      "name": "Execute Command"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.stdout;\nconst result = JSON.parse(raw.trim());\n\nreturn [{\n  json: {\n    ...result,\n    approval_url: $execution.resumeFormUrl\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -592
+      ],
+      "id": "32d8f2b5-4966-4518-8d6e-0a9e74b7641e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Teacher Approval",
+        "formDescription": "={{ $json.study_notes + \"\\n\\nQUIZ:\\n\" + $json.quiz + \"\\n\\nVERIFICATION:\\n\" + $json.specialist_feedback }}",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        -592
+      ],
+      "id": "568447d6-483e-4dd6-baa6-5b5b2b53ec79",
+      "name": "Wait",
+      "webhookId": "603d1714-79f3-4bf8-923a-956a9784a566"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "418b9a48-c3bb-49c7-a6a5-f607b761ebc4",
+              "leftValue": "={{ $json.decision === \"Approve\" && $('Code in JavaScript').first().json.eligible_for_release === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        -592
+      ],
+      "id": "cffe60c1-10bc-4877-be58-3e40a5345067",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$('Code in JavaScript').first().json,\n    human_approved: true,\n    status: \"APPROVED\",\n    approved_at: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -688
+      ],
+      "id": "b06ee362-52c2-40f7-aeba-c7e4bfa15fb7",
+      "name": "Approved Result"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$('Code in JavaScript').first().json,\n    human_approved: $json.decision === \"Approve\",\n    status: $json.decision === \"Reject\"\n      ? \"REJECTED\" : \"ESCALATED\",\n    email_sent: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -496
+      ],
+      "id": "8c7f851f-8211-44fe-96dc-113020ac7cfa",
+      "name": "Rejected result"
+    },
+    {
+      "parameters": {
+        "fromEmail": "anushri.cseds24@cmrit.ac.in",
+        "toEmail": "anushri.cseds24@cmrit.ac.in",
+        "subject": "AI Generated Study Material and Quiz",
+        "emailFormat": "=text",
+        "text": "={{ \"APPROVED STUDY MATERIAL\\n\\n\" + $json.study_notes + \"\\n\\nQUIZ\\n\\n\" + $json.quiz + \"\\n\\nCITATION VERIFICATION REPORT\\n\\n\" + $json.specialist_feedback }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1055.59375,
+        -688
+      ],
+      "id": "37ee4bb8-bf6e-458e-86a1-308c5e34e61b",
+      "name": "Send email",
+      "webhookId": "97e10f0d-eb6a-46ac-962b-29f4118c110f",
+      "credentials": {
+        "smtp": {
+          "id": "tb3BcHIJVKdwmi2P",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute Command": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Approved Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Result": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Execute Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d04325a0-000b-4a56-83ae-013ae81a6af1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f61f97bf31512c506a4eb54c4447f490d88e7420767ec302964b10e1947ef528"
+  },
+  "id": "7YyaM1JzgfhahF8F",
+  "tags": []
+}
